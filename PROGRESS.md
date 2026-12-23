@@ -1,5 +1,38 @@
 # CampusFind progress
 
+## Stage 5 follow-up — claim entry and faculty dashboard
+
+- The project owner confirmed migrations 001 through 003 are deployed. No SQL, grants, RLS, Storage, account or report changes were made in this follow-up.
+- Baseline in-process rendering showed that the eligible claim link only appeared on the detail page with a different label. The reporter correctly could not claim their own item. The original faculty route looked like the student board and had no entry to the review queue. A confirmed faculty profile with a matching email routed correctly. A null profiles.email copy reproduced an incorrect redirect to login. The live administrator’s profile value was not inspected.
+- Home and Explore cards, item detail and the claim form now share an eligibility decision based on reporter UUID, report type, availability and the viewer’s filtered active claims. The public board never requests ownership answers. After manage_claim succeeds the app checks the caller’s own active claim through RLS before showing success in My claims.
+- The dashboard has explicit navigation and a direct campus review link. Both the dashboard and campus queue use the server faculty guard, and campus actions check the role before calling the RPC. Original finder review is preserved. Supabase Auth remains authoritative for the confirmed address and UUID. A populated conflicting profile email still fails authentication. Faculty status comes from the database.
+- TypeScript and an isolated Next.js 16.5.3 production Webpack build using the TypeScript API passed. The sandbox blocked port binding for default Turbopack and the dev server. Tests covered server-rendered eligibility, self-claim denial, submission and readback, approval and rejection, profile role mapping, restricted routes and the report submission regression. Supabase HTTP responses were simulated. The README includes the remaining live account, RLS and persistence checks. No live sign-in, RPC or remote SQL was performed.
+
+## Report submission fix after Stage 5
+
+The project owner confirmed migrations 001 through 003 are deployed. This fix requires no SQL, permission changes or new dependencies.
+
+### Diagnosis
+
+- The saved development trace showed a report request followed by `/activity?posted=1`, the success destination. The terminal log had no matching exception stack. The strongest explanation for the browser’s “Error in input stream” is that `window.location.assign` unloaded the document while Next.js was still consuming the Server Action response. The old action called `revalidatePath("/", "layout")` after the insert. In the in-process pre-fix build the destination arrived in the second of six response chunks, with four more chunks for rendering. This happened with and without a photo.
+- The 6 MiB action limit accommodates the bucket’s 5 MiB maximum plus multipart overhead. Migration 001 grants the submitted columns and defaults reporter_id to auth.uid(). Migration 003 protects status and claim transitions. The report insert omits both reporter_id and status. No evidence implicated the configured limits or policies.
+- Injecting a lost upload response reproduced an unused object. Losing the database response after commit previously presented a successful insert as a failure, encouraging duplicate attempts.
+
+### Fix and verification
+
+- Keep report navigation in the App Router, return only the save result and let the destination read current data. The tested success response now ends with its destination. A synchronous submission guard prevents rapid repeated clicks. If the save outcome is unknown, the form offers a link to check the report and blocks immediate resubmission.
+- Validate the selected file and send its bytes to the private bucket with an explicit MIME type. Check references before removing a failed upload. A linked fresh photo provides confirmation after a lost write response. Report cleanup uncertainty explicitly. Log only operation, status and cleanup outcome.
+- TypeScript and the Stage 4 SDK simulation passed. The production Webpack build passed in an isolated copy with the TypeScript API. Run `node --test tests/report-submission.cjs` after a production build. The regression test used the actual Next Server Action multipart decoder with mocked Supabase HTTP responses. It failed on the old build and passed on the fixed one. Both report types, photo-free and WebP submissions, the 5 MiB boundary, oversize and invalid bytes, denied uploads/inserts, and lost upload/insert responses were covered. The simulation ended with seven expected rows and four linked photos, with no duplicates or unused photos.
+- The sandbox blocked port binding for Turbopack and the dev server. The original browser exception and live Supabase writes could not be verified here. Retest in the running app with both report types, checking My Activity before retrying an earlier ambiguous submission. Storage and Postgres remain separate services. A process interruption or failed cleanup can still leave an object, and separate fresh submissions are not deduplicated.
+
+## Stage 5 — Claim management and ownership verification
+
+- The project owner confirmed Stage 4 works in live manual tests. The inspected item detail page had no claim button. Added one for eligible open Found reports, a private two-question submission page and My Activity views for submitted, received and campus-wide claims.
+- Migration `supabase/migrations/003_claim_management.sql` has since been applied by the project owner. It preserves the original evidence field, adds identifying details and handover/withdrawal records, and replaces the previous faculty-only decision trigger and direct write grants. The original migrations remain unchanged.
+- The original reporter and authorized faculty may review other users’ claims. The claimant alone can withdraw a pending submission. Resubmission after rejection or withdrawal is allowed while the item remains open. The transaction locks the item first, uses partial unique indexes, closes competing submissions on approval and reserves the item until an explicit physical return. Active handovers and pending claims block report deletion and type changes.
+- TypeScript and an isolated production Webpack build using Next.js’s TypeScript API passed. Sandbox port restrictions blocked the dev server and default Turbopack build. Simulated SDK checks passed for all five RPC payloads, session and error handling, claim and review views, item eligibility, handover display and Stage 4 report operations.
+- SQL was reviewed statically. PostgreSQL was unavailable locally and DNS blocked installing a local test engine. Live RLS, concurrent approvals, form interactions and mobile layouts remain to be verified after applying 003. See README for the three-account walkthrough. Messaging, real-time notifications and AI matching remain deferred.
+
 ## Stage 4 — Supabase reports and photos
 
 - The owner confirmed authentication and migrations 001 and 002 are deployed. Both migrations were reviewed. No new SQL, remote writes, dependency changes or legacy data imports were needed.

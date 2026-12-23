@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import { categories, filterItems, formatDate, type CampusItem, type Status } from "@/lib/items";
 import { ReportControls } from "./report-controls";
+import { ChatPreview } from "./chat-preview";
 
 export function ItemImage({ item }: { item: CampusItem }) {
   const [failed, setFailed] = useState("");
@@ -19,6 +20,18 @@ export function StatusPill({ status }: { status: Status }) {
   return <span className={`status-pill status-${status.toLowerCase()}`}><span />{status}</span>;
 }
 
+const availability = { open: "Open", claimed: "Awaiting pickup", recovered: "Returned" };
+
+function ClaimLink({ item, card = false }: { item: CampusItem; card?: boolean }) {
+  if (item.claimState === "pending") {
+    return <Link className={card ? "text-link" : "button button-secondary"} href="/activity?view=claims">Claim submitted</Link>;
+  }
+  if (item.claimState !== "eligible") return null;
+  return <Link className={card ? "text-link" : "button button-primary"} href={`/explore/${item.id}/claim`}>
+    Claim this item <ArrowRight size={17} />
+  </Link>;
+}
+
 export function ItemGrid({ items }: { items: CampusItem[] }) {
   const reduced = useReducedMotion();
   return (
@@ -28,12 +41,14 @@ export function ItemGrid({ items }: { items: CampusItem[] }) {
           <Link href={`/explore/${item.id}`} className="card-link">
             <div className="card-image"><ItemImage item={item} /><StatusPill status={item.status} /></div>
             <div className="card-body">
-              <p className="card-category">{item.category}</p>
+              <p className="card-category">{item.category}{item.availability !== "open" && " · " + availability[item.availability]}</p>
               <h3>{item.title}</h3>
               <p className="card-meta"><MapPin size={15} />{item.location}<span aria-hidden="true">·</span>{formatDate(item.date)}</p>
               <span className="card-arrow" aria-hidden="true"><ArrowUpRight size={19} /></span>
             </div>
           </Link>
+          {(item.claimState === "eligible" || item.claimState === "pending") &&
+            <div className="card-claim"><ClaimLink item={item} card /></div>}
         </motion.article>
       ))}
     </div>
@@ -94,12 +109,15 @@ export function ItemBrowser({ reports, home = false, initialLocation = "" }: { r
   );
 }
 
-export function ItemDetail({ item, manager, updated, cleanup }: {
-  item?: CampusItem; manager?: string; updated: boolean; cleanup: boolean;
+export function ItemDetail({ item, manager, submitted, updated, cleanup }: {
+  item?: CampusItem; manager?: string; submitted: boolean; updated: boolean; cleanup: boolean;
 }) {
   return (
     <main id="content" className="container inner-page">
       <Link href="/explore" className="text-link back-link"><ArrowRight size={17} /> Back to explore</Link>
+      {submitted && item?.claimState === "pending" && (
+        <p className="notice" role="status">Claim submitted successfully. Track its status in My Activity.</p>
+      )}
       {updated && <p className="notice" role="status">Report updated.</p>}
       {cleanup && <p className="form-error" role="alert">The old photo could not be removed from storage.</p>}
       {item ? (
@@ -112,6 +130,13 @@ export function ItemDetail({ item, manager, updated, cleanup }: {
             <p className="detail-description">{item.description}</p>
             <p className="detail-meta"><MapPin size={18} />{item.location}</p>
             <p className="detail-meta"><CalendarDays size={18} />{formatDate(item.date)}</p>
+            <p className="detail-meta">Status · {availability[item.availability]}</p>
+            {item.status === "Found" && <div className="report-actions">
+              {item.claimState === "own" ? <Link className="text-link" href="/activity?view=received">Review claims received</Link>
+                : item.claimState === "unavailable" ? <Link className="text-link" href="/activity?view=claims">View my claims</Link>
+                : <ClaimLink item={item} />}
+            </div>}
+            <ChatPreview key={item.id} title={item.title} />
             {manager && <ReportControls account={manager} id={item.id} version={item.updatedAt} />}
           </div>
         </article>

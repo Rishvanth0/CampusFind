@@ -14,10 +14,12 @@ export type CampusItem = {
   id: string;
   title: string;
   status: Status;
+  availability: "open" | "claimed" | "recovered";
   category: Category;
   location: string;
   date: string;
   description: string;
+  claimState: "own" | "unavailable" | "pending" | "eligible";
   ownerId: string;
   updatedAt: string;
   onBehalf: boolean;

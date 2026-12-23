@@ -6,11 +6,11 @@ import { requireUser } from "@/lib/supabase/session";
 export const metadata: Metadata = { title: "Item details" };
 
 export default async function ItemPage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ updated?: string; cleanup?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ submitted?: string; updated?: string; cleanup?: string }>;
 }) {
   const user = await requireUser();
   const item = await report((await params).id);
-  const { updated, cleanup } = await searchParams;
+  const { submitted, updated, cleanup } = await searchParams;
   return <ItemDetail item={item} manager={item && canManage(user, item) ? user.id : undefined}
-    updated={updated === "1"} cleanup={cleanup === "1"} />;
+    submitted={submitted === "1"} updated={updated === "1"} cleanup={cleanup === "1"} />;
 }

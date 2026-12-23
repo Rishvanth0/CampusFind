@@ -11,7 +11,10 @@ export async function readProfile(client: Client, id: string, email: string): Pr
     .select("id, email, full_name, phone, department, campus_id, role, avatar_url")
     .eq("id", id).maybeSingle();
   if (error) throw new Error("Profile lookup failed");
-  if (!data || data.id !== id || data.email?.toLowerCase() !== email.toLowerCase()) return null;
+  // Auth supplies the verified address. The UUID-linked profile's email copy
+  // is nullable in 001. Reject conflicting addresses if the copy is populated.
+  if (!data || data.id !== id) return null;
+  if (data.email != null && data.email.toLowerCase() !== email.toLowerCase()) return null;
   if (data.role !== "faculty" && data.role !== "student") return null;
   if (data.role === "student" && !isStudentEmail(email)) return null;
 

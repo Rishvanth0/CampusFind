@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { changeReport } from "@/app/report/actions";
 
 export function ReportControls({ account, id, version }: { account: string; id: string; version: string }) {
+  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -19,7 +21,7 @@ export function ReportControls({ account, id, version }: { account: string; id: 
     try {
       const result = await changeReport(form);
       if ("destination" in result) {
-        window.location.replace(result.destination);
+        router.replace(result.destination);
         return;
       }
       setError(result.error);

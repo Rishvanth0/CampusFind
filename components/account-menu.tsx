@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { logout } from "@/app/auth-actions";
@@ -49,6 +49,7 @@ function UserMenu({ user }: { user: MenuUser }) {
       <summary aria-label={`Account menu for ${user.name || user.email}`}><Avatar user={user} /><ChevronDown size={14} aria-hidden="true" /></summary>
       <div className="account-menu-panel">
         <p><strong>{user.name || roleLabel(user.role)}</strong><span>{user.email}</span><span>{roleLabel(user.role)}</span></p>
+        {user.role === "faculty_admin" && <Link href="/faculty" onClick={() => details.current?.removeAttribute("open")}><LayoutDashboard size={16} /> Faculty dashboard</Link>}
         <Link href="/profile" onClick={() => details.current?.removeAttribute("open")}><UserRound size={16} /> My profile</Link>
         <button type="button" disabled={pending} onClick={async () => {
           setPending(true);

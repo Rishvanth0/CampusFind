@@ -27,7 +27,7 @@ export function Header({ user }: { user: Pick<CampusUser, "id" | "email" | "name
           {links.map(([label, path]) => {
             const href = user && path === "/" ? portal(user.role) : path;
             const active = pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
-            return <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={() => setOpen(false)}>{label}</Link>;
+            return <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={() => setOpen(false)}>{href === "/faculty" ? "Dashboard" : label}</Link>;
           })}
         </nav>
         <div className="header-controls">

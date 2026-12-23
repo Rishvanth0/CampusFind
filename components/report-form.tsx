@@ -2,14 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Camera, Plus, Search } from "lucide-react";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { categories, locations, photoError, photoTypes, type CampusItem, type Status } from "@/lib/items";
 import { changeReport } from "@/app/report/actions";
 
 export function ReportForm({ initialStatus, account, item }: {
   initialStatus: Status; account: string; item?: CampusItem;
 }) {
+  const router = useRouter();
+  const submitting = useRef(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [status, setStatus] = useState(item?.status ?? initialStatus);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -27,33 +31,39 @@ export function ReportForm({ initialStatus, account, item }: {
     event.currentTarget.value = "";
     if (!file) return;
     const issue = photoError(file);
-    setError(issue ?? "");
+    if (!unconfirmed) setError(issue ?? "");
     if (!issue) setSelected({ file, url: URL.createObjectURL(file) });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
-    const form = new FormData(event.currentTarget);
-    form.set("account", account);
-    if (item) {
-      form.set("id", item.id);
-      form.set("version", item.updatedAt);
-    }
-    if (selected) form.set("photo", selected.file);
-    else if (removed) form.set("removePhoto", "yes");
+    if (submitting.current || unconfirmed) return;
+    submitting.current = true;
     setPending(true);
     setError("");
     try {
+      const form = new FormData(event.currentTarget);
+      form.set("account", account);
+      if (item) {
+        form.set("id", item.id);
+        form.set("version", item.updatedAt);
+      }
+      if (selected) form.set("photo", selected.file);
+      else if (removed) form.set("removePhoto", "yes");
+
       const result = await changeReport(form);
       if ("destination" in result) {
-        window.location.assign(result.destination);
+        // Keep the Next.js document alive while it finishes the action response.
+        router.replace(result.destination);
         return;
       }
+      setUnconfirmed(!!result.unconfirmed);
       setError(result.error);
     } catch {
-      setError("Couldn’t confirm the save. Check My Activity before trying again.");
+      setUnconfirmed(true);
+      setError("The connection was interrupted. Check whether the report was saved before submitting again.");
     }
+    submitting.current = false;
     setPending(false);
   }
 
@@ -92,14 +102,17 @@ export function ReportForm({ initialStatus, account, item }: {
           {hasPhoto && <button type="button" disabled={pending} className="text-link" onClick={() => {
             setSelected(undefined);
             setRemoved(true);
-            setError("");
+            if (!unconfirmed) setError("");
           }}>Remove photo</button>}
         </div>
         <p>{item && item.ownerId !== account ? "Only the original reporter can upload a replacement." : "JPEG, PNG or WebP up to 5 MB."}</p>
       </fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {unconfirmed && <Link href={item ? "/explore/" + item.id : "/activity"} className="text-link">
+        {item ? "Check this report" : "Check My Activity"}
+      </Link>}
       <div className="report-actions">
-        <button type="submit" disabled={pending} className="button button-primary">
+        <button type="submit" disabled={pending || unconfirmed} className="button button-primary">
           {pending ? (selected ? "Uploading and saving…" : "Saving…") : item ? "Save changes" : "Publish report"} <ArrowRight size={17} />
         </button>
         {item && <Link href={`/explore/${item.id}`} className="text-link">Cancel</Link>}
