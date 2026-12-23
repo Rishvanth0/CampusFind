@@ -16,7 +16,6 @@
 - Route students to `/student` and database faculty to `/faculty` (frontend `faculty_admin`). Use the confirmed Auth email and UUID. The nullable profiles.email copy must match when present. Keep /faculty and /activity?view=campus behind requireUser("faculty_admin"). The dashboard shares the board and links to the campus queue. Never trust a submitted role or metadata for privileges.
 - Keep student registration restricted to the exact student.ac.in domain in the form action and Supabase Before User Created hook. Apply migration 002 after 001. Keep email confirmation enabled. Faculty authorization is administrative.
 - Profile writes may include full_name, phone, department and the owner’s avatar path. Keep email, UUID, role and campus_id immutable to users. Do not backfill existing demo identities from browser data.
-- Use the temporary `/supabase-test` route for a read-only Auth check. It requires no tables.
 
 ## Stage 4 reports
 

@@ -69,7 +69,7 @@ The project owner confirmed migrations 001 through 003 are deployed. This fix re
 ## Supabase foundation
 
 - Added browser and request-scoped server clients, Next.js 16 Proxy cookie refresh, and a separate CampusRole type. Existing demo pages and storage remain unchanged. No database schema or portal behavior was added.
-- Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in root `.env.local`, restart `npm run dev`, and open `http://localhost:3000/supabase-test`. Each reload requests Auth settings server-side. “Connected to Supabase Auth.” confirms endpoint access only.
+- The temporary Auth connectivity page was removed after verification.
 - Future work includes individual accounts, verified student domain routing, and explicit faculty administrator authorization. Plan for a shared authenticated feed, user-scoped reports, claims, messages and notifications, student messaging, and faculty management of reports, claim verification, announcements and submissions for cleaning staff.
 
 ### Integration verification
